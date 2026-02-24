@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>桃園市第205團 獵戶座童軍團 器材管理系統</title>
+<style>
+  :root {
+    --primary: #2e7d32;
+    --primary-light: #4caf50;
+    --secondary: #f57f17;
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --text: #212121;
+    --text-sec: #757575;
+    --border: #e0e0e0;
+    --danger: #c62828;
+    --info: #1565c0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', 'Noto Sans TC', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Header */
+  .header { background: var(--primary); color: #fff; padding: 12px 16px; position: sticky; top:0; z-index:100; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  .header h1 { font-size: 1rem; font-weight: 700; }
+  .header p { font-size: 0.75rem; opacity: 0.85; }
+
+  /* Nav tabs */
+  .nav-tabs { display: flex; background: #fff; border-bottom: 2px solid var(--border); position: sticky; top: 64px; z-index:99; }
+  .nav-tab { flex: 1; padding: 10px 4px; text-align: center; font-size: 0.8rem; font-weight: 600; cursor: pointer; color: var(--text-sec); border-bottom: 3px solid transparent; transition: all 0.2s; }
+  .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  /* Pages */
+  .page { display: none; padding: 12px; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+  .card-title { font-size: 1rem; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+  .card-sub { font-size: 0.78rem; color: var(--text-sec); margin-bottom: 8px; }
+
+  /* Search */
+  .search-box { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px; font-size: 0.9rem; margin-bottom: 10px; outline: none; }
+  .search-box:focus { border-color: var(--primary); }
+
+  /* Filter row */
+  .filter-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--border); font-size: 0.75rem; cursor: pointer; background: #fff; transition: all 0.15s; }
+  .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Item list */
+  .item-card { background: #fff; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
+  .item-card:hover { border-color: var(--primary); }
+  .item-name { font-size: 0.95rem; font-weight: 600; }
+  .item-meta { font-size: 0.75rem; color: var(--text-sec); margin-top: 2px; }
+  .item-qty { float: right; font-size: 0.95rem; font-weight: 700; color: var(--primary); }
+
+  /* Buttons */
+  .btn { display: inline-block; padding: 10px 20px; border-radius: 8px; border: none; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:active { background: #1b5e20; }
+  .btn-secondary { background: var(--secondary); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-info { background: var(--info); color: #fff; }
+  .btn-block { display: block; width: 100%; margin-bottom: 8px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.55); z-index: 200; align-items: flex-end; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 18px 18px 0 0; padding: 20px 16px 30px; width: 100%; max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; color: var(--primary); }
+  .modal-close { float: right; font-size: 1.4rem; cursor: pointer; color: var(--text-sec); margin-top:-4px; }
+
+  /* Form */
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 0.82rem; color: var(--text-sec); margin-bottom: 4px; font-weight: 600; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 0.9rem; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+  /* Borrow record */
+  .record-card { border-left: 4px solid var(--primary-light); background: #fff; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+  .record-card.returned { border-left-color: var(--text-sec); opacity: 0.65; }
+  .record-name { font-size: 0.9rem; font-weight: 600; }
+  .record-detail { font-size: 0.75rem; color: var(--text-sec); margin-top: 2px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 700; }
+  .badge-out { background: #fff3e0; color: #e65100; }
+  .badge-in { background: #e8f5e9; color: #2e7d32; }
+
+  /* QR info page */
+  .qr-header { background: linear-gradient(135deg, var(--primary), #388e3c); color: #fff; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .qr-header .loc { font-size: 1.4rem; font-weight: 800; letter-spacing: 2px; }
+  .qr-header .loc-name { font-size: 0.85rem; opacity: 0.9; }
+  .items-in-loc { }
+
+  /* Quantity stepper */
+  .qty-stepper { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .qty-btn { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--primary); background: #fff; font-size: 1.2rem; color: var(--primary); font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .qty-num { font-size: 1.2rem; font-weight: 700; min-width: 30px; text-align: center; }
+
+  /* Status tag */
+  .status-available { color: var(--primary); font-weight: 700; }
+  .status-partial { color: var(--secondary); font-weight: 700; }
+  .status-empty { color: var(--danger); font-weight: 700; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #323232; color: #fff; padding: 10px 20px; border-radius: 8px; font-size: 0.85rem; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  /* QR Generate page */
+  .qr-list-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+
+  /* Stat row */
+  .stat-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .stat-box { flex: 1; background: #fff; border-radius: 8px; padding: 10px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .stat-num { font-size: 1.4rem; font-weight: 800; color: var(--primary); }
+  .stat-label { font-size: 0.7rem; color: var(--text-sec); }
+
+  /* Print helper */
+  @media print {
+    .nav-tabs, .header { display: none; }
+    .page { display: block !important; }
+  }
+
+  .checklist-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .checklist-item input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--primary); flex-shrink:0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏕️ 桃園市第205團 獵戶座童軍團</h1>
+  <p>器材借還管理系統</p>
+</div>
+
+<div class="nav-tabs">
+  <div class="nav-tab active" onclick="switchTab('home')">🏠 首頁</div>
+  <div class="nav-tab" onclick="switchTab('scan')">📷 掃碼/借還</div>
+  <div class="nav-tab" onclick="switchTab('records')">📋 紀錄</div>
+  <div class="nav-tab" onclick="switchTab('qrgen')">🔖 QR碼列印</div>
+</div>
+
+<!-- ===== HOME ===== -->
+<div class="page active" id="page-home">
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="card">
+    <div class="card-title">🔍 搜尋器材</div>
+    <input type="text" class="search-box" id="search-input" placeholder="輸入器材名稱或儲位編號…" oninput="filterItems()">
+    <div class="filter-row" id="zone-filters"></div>
+    <div id="item-list"></div>
+  </div>
+</div>
+
+<!-- ===== SCAN / BORROW-RETURN ===== -->
+<div class="page" id="page-scan">
+  <div class="card">
+    <div class="card-title">📷 掃描二維碼</div>
+    <p class="card-sub">輸入儲位編號（模擬掃碼），或直接從URL參數自動帶入</p>
+    <div class="form-group">
+      <label>儲位編號（如 A11a、B12b）</label>
+      <input type="text" id="scan-input" placeholder="輸入儲位…" oninput="this.value=this.value.toUpperCase()">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="doScan()">查詢此儲位</button>
+  </div>
+
+  <div id="scan-result" style="display:none"></div>
+</div>
+
+<!-- ===== RECORDS ===== -->
+<div class="page" id="page-records">
+  <div class="card">
+    <div class="card-title">📋 借用紀錄</div>
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="filterRecords('all',this)">全部</button>
+      <button class="filter-btn" onclick="filterRecords('out',this)">未歸還</button>
+      <button class="filter-btn" onclick="filterRecords('in',this)">已歸還</button>
+    </div>
+    <div id="record-list"></div>
+  </div>
+</div>
+
+<!-- ===== QR GEN ===== -->
+<div class="page" id="page-qrgen">
+  <div class="card">
+    <div class="card-title">🔖 各儲位 QR 碼列印</div>
+    <p class="card-sub">點選「列印」可輸出此頁面的QR碼標籤；每個QR碼編碼對應儲位URL。</p>
+    <button class="btn btn-secondary btn-block" onclick="window.print()">🖨️ 列印全部QR碼</button>
+    <div id="qr-print-area" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;"></div>
+  </div>
+</div>
+
+<!-- ===== BORROW MODAL ===== -->
+<div class="modal-overlay" id="modal-borrow">
+  <div class="modal">
+    <span class="modal-close" onclick="closeModal('modal-borrow')">✕</span>
+    <div class="modal-title" id="borrow-modal-title">借用器材</div>
+    <div id="borrow-item-list"></div>
+    <div class="form-group" style="margin-top:14px;">
+      <label>借用人姓名</label>
+      <input type="text" id="borrow-name" placeholder="請輸入姓名">
+    </div>
+    <div class="form-group">
+      <label>用途 / 活動</label>
+      <input type="text" id="borrow-purpose" placeholder="例：週末露營、第3次集會">
+    </div>
+    <div class="form-group">
+      <label>預計歸還日期</label>
+      <input type="text" id="borrow-date" placeholder="YYYY/MM/DD">
+    </div>
+    <button class="btn btn-secondary btn-block" onclick="confirmBorrow()">✅ 確認借出</button>
+  </div>
+</div>
+
+<!-- ===== RETURN MODAL ===== -->
+<div class="modal-overlay" id="modal-return">
+  <div class="modal">
+    <span class="modal-close" onclick="closeModal('modal-return')">✕</span>
+    <div class="modal-title">歸還器材 — 勾選已歸還項目</div>
+    <div id="return-list"></div>
+    <button class="btn btn-primary btn-block" style="margin-top:14px;" onclick="confirmReturn()">✅ 確認歸還勾選項目</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- QRCode.js CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+// =========================================================
+//  DATA: 器材清單 (from Excel)
+// =========================================================
+const RAW_ITEMS = [
+  [1,"A",1,1,"a","A11a","童軍椅(黑)",40,"張"],
+  [2,"A",1,1,"b","A11b","童軍椅(棕)",15,"張"],
+  [3,"A",1,1,"c","A11c","童軍椅(藍)",16,"張"],
+  [4,"A",1,2,"","A12","客廳帳",2,"帳"],
+  [5,"A",1,3,"","A13","蛋捲桌",2,"張"],
+  [6,"A",1,3,"","A13","個人帳",8,"帳"],
+  [7,"A",1,3,"","A13","六人帳-噴火龍",2,"帳"],
+  [8,"A",1,3,"","A13","四人帳-UNRV",2,"帳"],
+  [9,"A",1,4,"","A14","屋式小隊帳",1,"帳"],
+  [10,"A",2,1,"a","A21a","個人帳",11,"個"],
+  [11,"A",2,1,"b","A21b","膠槌",4,"支"],
+  [12,"A",2,1,"b","A21b","木槌",2,"支"],
+  [13,"A",2,1,"b","A21b","鏟子",1,"支"],
+  [14,"A",2,1,"b","A21b","鐵槌",1,"支"],
+  [15,"A",2,1,"b","A21b","營釘(大)",35,"支"],
+  [16,"A",2,1,"b","A21b","營釘(小)",109,"支"],
+  [17,"A",2,2,"a","A22a","火柴",6,"包"],
+  [18,"A",2,2,"a","A22a","蠟燭",25,"支"],
+  [19,"A",2,2,"b","A22b","扁帶",1,"箱"],
+  [20,"A",2,2,"c","A22c","自製火爐(大)",1,"個"],
+  [21,"A",2,2,"c","A22c","自製火爐(小)",1,"個"],
+  [22,"A",2,2,"c","A22c","獵戶座小帆布",36,"條"],
+  [23,"A",2,2,"c","A22c","空白帆布",3,"條"],
+  [24,"A",2,2,"d","A22d","斧頭",9,"支"],
+  [25,"A",2,2,"d","A22d","柴刀",1,"支"],
+  [26,"A",2,2,"d","A22d","摺疊鐵鏟",2,"支"],
+  [27,"A",2,2,"d","A22d","萬用鉗",1,"支"],
+  [28,"A",2,2,"d","A22d","止滑手套",33,"雙"],
+  [29,"A",2,3,"a","A23a","維修配件",1,"箱"],
+  [30,"A",2,3,"b","A23b","童軍繩",1,"箱"],
+  [31,"A",2,3,"c","A23c","營柱",4,"支"],
+  [32,"A",2,3,"c","A23c","三角鐵座",4,"組"],
+  [33,"A",2,3,"c","A23c","易拉寶",5,"組"],
+  [34,"A",2,3,"c","A23c","童軍繩",1,"綑"],
+  [35,"A",2,4,"a","A24a","三角巾",69,"條"],
+  [36,"A",2,4,"a","A24a","繃帶",5,"捲"],
+  [37,"A",2,4,"b","A24b","獵戶座橫幅(厚)",2,"條"],
+  [38,"A",2,4,"c","A24c","地墊",7,"張"],
+  [39,"A",3,1,"a","A31a","湯鍋",2,"個"],
+  [40,"A",3,1,"a","A31a","飯鍋",5,"個"],
+  [41,"A",3,1,"a","A31a","炒菜鍋",1,"個"],
+  [42,"A",3,1,"a","A31a","碗",9,"個"],
+  [43,"A",3,1,"a","A31a","深盤",10,"個"],
+  [44,"A",3,1,"a","A31a","淺盤",11,"個"],
+  [45,"A",3,1,"a","A31a","菜刀",1,"支"],
+  [46,"A",3,1,"a","A31a","砧板",4,"個"],
+  [47,"A",3,1,"a","A31a","鍋鏟",4,"支"],
+  [48,"A",3,1,"a","A31a","湯勺",1,"支"],
+  [49,"A",3,1,"a","A31a","木平鍋",1,"個"],
+  [50,"A",3,1,"a","A31a","備品(廚具)",1,"個"],
+  [51,"A",3,1,"b","A31b","炊事箱",1,"箱"],
+  [52,"A",3,2,"a","A32a","炊事箱",1,"箱"],
+  [53,"A",3,2,"b","A32b","炊事箱",1,"箱"],
+  [54,"A",3,2,"c","A32c","稿紙",1,"包"],
+  [55,"A",3,2,"c","A32c","國旗",30,"支"],
+  [56,"A",3,2,"c","A32c","雙旗",20,"組"],
+  [57,"A",3,3,"a","A33a","卡式爐",2,"個"],
+  [58,"A",3,3,"b","A33b","圍裙",3,"條"],
+  [59,"A",3,3,"b","A33b","醬油罐",11,"個"],
+  [60,"A",3,3,"b","A33b","醬料杯",65,"個"],
+  [61,"A",3,3,"b","A33b","筷子盒",1,"個"],
+  [62,"A",3,3,"b","A33b","抹布",9,"條"],
+  [63,"A",3,3,"c","A33c","指北針",20,"個"],
+  [64,"A",3,3,"c","A33c","電碼本",27,"本"],
+  [65,"A",3,4,"a","A34a","水箱(10L)",4,"個"],
+  [66,"A",3,4,"b","A34b","爐頭",2,"個"],
+  [67,"A",3,4,"c","A34c","高山爐",13,"個"],
+  [68,"A",3,4,"c","A34c","集熱環",2,"個"],
+  [69,"A",3,4,"c","A34c","瓦斯截氣閥",7,"個"],
+  [70,"A",3,4,"c","A34c","瓦斯接頭",1,"個"],
+  [71,"A",3,4,"c","A34c","防風鋁箔",4,"片"],
+  [72,"B",1,1,"a","B11a","鞋帶繩",11,"捲"],
+  [73,"B",1,1,"a","B11a","童軍繩",12,"條"],
+  [74,"B",1,1,"a","B11a","領圈軟管繩",2,"捲"],
+  [75,"B",1,1,"a","B11a","營繩",7,"捲"],
+  [76,"B",1,1,"a","B11a","麻繩",1,"綑"],
+  [77,"B",1,1,"a","B11a","魔鬼氈",1,"包"],
+  [78,"B",1,1,"a","B11a","魔帶200Y",1,"捲"],
+  [79,"B",1,1,"a","B11a","綿繩",5,"捲"],
+  [80,"B",1,1,"a","B11a","綜合繩",1,"包"],
+  [81,"B",1,1,"b","B11b","粗營繩",1,"捲"],
+  [82,"B",1,1,"b","B11b","粗棉繩",4,"綑"],
+  [83,"B",1,1,"b","B11b","童軍繩(大)",49,"條"],
+  [84,"B",1,2,"a","B12a","布球",1,"袋"],
+  [85,"B",1,2,"a","B12a","品客小空罐",1,"袋"],
+  [86,"B",1,2,"a","B12a","扭蛋",2,"包"],
+  [87,"B",1,2,"a","B12a","羽球空罐",2,"支"],
+  [88,"B",1,2,"a","B12a","闖關說明配件",2,"袋"],
+  [89,"B",1,2,"b","B12b","高山瓦斯罐",15,"罐"],
+  [90,"B",1,2,"b","B12b","瓶裝瓦斯罐",1,"罐"],
+  [91,"B",1,2,"c","B12c","童軍繩(小)",44,"條"],
+  [92,"B",1,3,"a","B13a","中華民國童軍歌海報",1,"張"],
+  [93,"B",1,3,"a","B13a","黑豹歌詞海報",1,"張"],
+  [94,"B",1,3,"a","B13a","棕熊歌詞海報",1,"張"],
+  [95,"B",1,3,"a","B13a","班大洛歌詞海報",1,"張"],
+  [96,"B",1,3,"a","B13a","森林之歌歌詞海報",1,"張"],
+  [97,"B",1,3,"","B13","獵戶座童軍團帆布",2,"條"],
+  [98,"B",1,4,"a","B14a","桶仔雞爐",1,"台"],
+  [99,"B",1,4,"b","B14b","桶仔雞爐",1,"台"],
+  [100,"C",1,1,"a","C11a","三項工程模型",1,"箱"],
+  [101,"C",1,1,"a","C11a","模型桿材",1,"箱"],
+  [102,"C",1,1,"a","C11a","細棉繩",1,"箱"],
+  [103,"C",1,1,"a","C11a","大時鐘",1,"個"],
+  [104,"C",1,1,"b","C11b","屋式帳模型",1,"箱"],
+  [105,"C",1,2,"a","C12a","剪刀",17,"支"],
+  [106,"C",1,2,"a","C12a","美工刀",6,"支"],
+  [107,"C",1,2,"a","C12a","膠帶台(大)",4,"個"],
+  [108,"C",1,2,"a","C12a","透明膠帶",19,"捲"],
+  [109,"C",1,2,"a","C12a","紙膠帶",3,"捲"],
+  [110,"C",1,2,"a","C12a","布膠帶",2,"捲"],
+  [111,"C",1,2,"a","C12a","彩色膠帶",5,"捲"],
+  [112,"C",1,2,"a","C12a","雙面膠帶",18,"捲"],
+  [113,"C",1,2,"a","C12a","泡棉膠帶",1,"捲"],
+  [114,"C",1,2,"a","C12a","筆盒",1,"支"],
+  [115,"C",1,2,"a","C12a","鑷子",1,"支"],
+  [116,"C",1,2,"a","C12a","奇異筆",17,"支"],
+  [117,"C",1,2,"a","C12a","紅原子筆",5,"支"],
+  [118,"C",1,2,"a","C12a","獵戶座名片",5,"盒"],
+  [119,"C",1,2,"a","C12a","獵戶座貼紙",1,"包"],
+  [120,"C",1,2,"a","C12a","數字碼貼",1,"包"],
+  [121,"C",1,2,"a","C12a","黃色便利貼",1,"本"],
+  [122,"C",1,2,"b","C12b","延長線",5,"條"],
+  [123,"C",1,2,"b","C12b","無線電充電座",1,"包"],
+  [124,"C",1,2,"c","C12c","透明塑膠袋",1,"包"],
+  [125,"C",1,2,"c","C12c","夾鏈袋",14,"包"],
+  [126,"C",1,2,"c","C12c","PVC薄手套",4,"包"],
+  [127,"C",1,2,"c","C12c","背心帶2斤",2,"包"],
+  [128,"C",1,2,"c","C12c","垃圾袋",13,"捲"],
+  [129,"C",1,2,"c","C12c","傘袋",1,"包"],
+  [130,"C",1,2,"d","C12d","跳繩",2,"條"],
+  [131,"C",1,2,"d","C12d","玩具打氣筒",1,"支"],
+  [132,"C",1,2,"d","C12d","沙包",10,"個"],
+  [133,"C",1,2,"d","C12d","企鵝冰塊桌遊",1,"盒"],
+  [134,"C",1,2,"d","C12d","撲克牌",1,"盒"],
+  [135,"C",1,2,"d","C12d","表情組合桌遊",6,"組"],
+  [136,"C",1,2,"d","C12d","彈珠2CM",3,"個"],
+  [137,"C",1,2,"d","C12d","彈珠1CM",20,"個"],
+  [138,"C",1,2,"d","C12d","獵戶座星座牌",1,"組"],
+  [139,"C",1,2,"d","C12d","乒乓球",20,"個"],
+  [140,"C",1,2,"d","C12d","10吋氣球",1,"包"],
+  [141,"C",1,2,"d","C12d","束帶",1,"包"],
+  [142,"C",1,2,"d","C12d","大氣球",1,"個"],
+  [143,"C",1,2,"d","C12d","星星髮箍",2,"個"],
+  [144,"C",1,2,"e","C12e","蠟燭燈大",18,"個"],
+  [145,"C",1,2,"e","C12e","蠟燭燈小",101,"個"],
+  [146,"C",1,2,"e","C12e","3號電池",4,"個"],
+  [147,"C",1,2,"f","C12f","彩色筆",4,"盒"],
+  [148,"C",1,2,"f","C12f","蠟筆",7,"盒"],
+  [149,"C",1,2,"f","C12f","色鉛筆",1,"盒"],
+  [150,"C",1,2,"f","C12f","橡皮筋",1,"包"],
+  [151,"C",1,2,"f","C12f","粉筆",1,"盒"],
+  [152,"C",1,2,"f","C12f","束帶",1,"包"],
+  [153,"C",1,2,"f","C12f","貼紙清除劑",1,"罐"],
+  [154,"C",1,2,"f","C12f","星星裝飾卡",1,"包"],
+  [155,"C",1,2,"f","C12f","A4紙",1,"包"],
+  [156,"C",1,2,"f","C12f","名牌卡套",1,"包"],
+  [157,"C",1,3,"a","C13a","短水管",73,"支"],
+  [158,"C",1,3,"b","C13b","折疊桌",2,"張"],
+  [159,"C",2,1,"a","C21a","團名板-活動進場",19,"片"],
+  [160,"C",2,1,"a","C21a","空白板",17,"片"],
+  [161,"C",2,1,"a","C21a","手拿桿",20,"支"],
+  [162,"C",2,1,"b","C21b","法蘭西帽",7,"頂"],
+  [163,"C",2,1,"b","C21b","綠色polo衫(XL)",3,"件"],
+  [164,"C",2,1,"b","C21b","小狼背包",6,"個"],
+  [165,"C",2,1,"b","C21b","童軍背包",1,"個"],
+  [166,"C",2,1,"b","C21b","服務員背包",1,"個"],
+  [167,"C",2,1,"b","C21b","205大帆帽",71,"頂"],
+  [168,"C",2,2,"a","C22a","高蹺罐",5,"組"],
+  [169,"C",2,2,"b","C22b","足球",1,"個"],
+  [170,"C",2,2,"b","C22b","排球",1,"個"],
+  [171,"C",2,2,"b","C22b","道具球",1,"包"],
+  [172,"C",2,2,"b","C22b","海洋球",1,"包"],
+  [173,"C",2,4,"a","C24a","充氣帳",1,"帳"],
+  [174,"D",1,1,"","D11","巧拼",2,"包"],
+  [175,"D",1,2,"","D12","巧拼",2,"包"],
+  [176,"D",1,3,"","D13","會議桌巾",2,"條"],
+  [177,"D",1,3,"","D13","小隊袋",9,"個"],
+  [178,"D",1,3,"","D13","白手套",4,"雙"],
+  [179,"D",1,3,"","D13","打氣筒",1,"支"],
+  [180,"D",1,3,"","D13","智仁勇牌",1,"盒"],
+  [181,"D",2,3,"","D23","噴漆",4,"罐"],
+  [182,"G","","","","G","旗桿座",7,"座"],
+  [183,"G","","","","G","推車",1,"台"],
+  [184,"G","","","","G","易拉寶布條",1,"捲"],
+  [185,"G","","","","G","方型旗座",3,"座"],
+  [186,"G","","","","G","整理箱大",4,"個"],
+  [187,"G","","","","G","整理箱中",6,"個"],
+  [188,"G","","","","G","推車",1,"台"],
+  [189,"G","","","","G","行李箱:星星月亮燈",1,"箱"],
+  [190,"G","","","","G","伸縮桿",4,"支"],
+  [191,"G","","","","G","移動箱-童軍繩",1,"袋"],
+  [192,"G","","","","G","移動箱-狼頭",1,"個"],
+  [193,"G","","","","G","移動箱-國旗",8,"面"],
+  [194,"G","","","","G","移動箱-杆頭",4,"支"],
+  [195,"G","","","","G","移動箱-關東旗",4,"面"],
+  [196,"G","","","","G","移動箱-旗杆釘",4,"支"],
+  [197,"G","","","","G","移動箱-鐵槌",1,"支"],
+  [198,"G","","","","G","移動箱-獵戶座橫布",1,"條"],
+  [199,"G","","","","G","長水管",19,"支"],
+  [200,"G","","","","G","中水管",30,"支"],
+  [201,"G","","","","G","童軍棍",67,"根"],
+  [202,"","","","","品汝","卡式爐",4,"個"],
+  [203,"","","","","邦俊","圓形胸章機",1,"台"],
+  [204,"","","","","志文","投影機",1,"台"],
+  [205,"","","","","志文","布幕",1,"個"],
+  [206,"","","","","志文","藍芽喇叭",1,"個"],
+  [207,"","","","","江汶","對講機",6,"支"],
+  [208,"","","","","江汶","CPR安妮",1,"個"],
+  [209,"","","","","江汶","手持電鋸",1,"支"],
+  [210,"","","","","邦俊","58mm胸章機",1,"組"],
+];
+
+// =========================================================
+//  STATE
+// =========================================================
+// items: { locCode: { items: [{id,name,qty,unit,borrowed}], zone } }
+let inventory = {}; // locCode -> { zone, items:[{id,name,totalQty,availableQty,unit}] }
+let borrowRecords = []; // [{id, locCode, itemId, itemName, qty, borrower, purpose, dueDate, borrowTime, returnTime, status}]
+
+function buildInventory() {
+  RAW_ITEMS.forEach(r => {
+    const [id, zone, , , , loc, name, qty, unit] = r;
+    if (!inventory[loc]) inventory[loc] = { zone, items: [] };
+    inventory[loc].items.push({ id, name, totalQty: qty, availableQty: qty, unit });
+  });
+}
+
+// Persist to localStorage
+function saveState() {
+  localStorage.setItem('scout205_inventory', JSON.stringify(inventory));
+  localStorage.setItem('scout205_records', JSON.stringify(borrowRecords));
+}
+function loadState() {
+  const inv = localStorage.getItem('scout205_inventory');
+  const rec = localStorage.getItem('scout205_records');
+  if (inv) inventory = JSON.parse(inv);
+  if (rec) borrowRecords = JSON.parse(rec);
+}
+
+// =========================================================
+//  INIT
+// =========================================================
+buildInventory();
+loadState();
+
+// Check URL params (for QR scan)
+function checkURLParams() {
+  const params = new URLSearchParams(window.location.search);
+  const loc = params.get('loc');
+  if (loc) {
+    switchTab('scan');
+    document.getElementById('scan-input').value = loc.toUpperCase();
+    doScan();
+  }
+}
+
+window.onload = function() {
+  renderHome();
+  renderRecords();
+  renderQRPage();
+  checkURLParams();
+};
+
+// =========================================================
+//  TAB SWITCH
+// =========================================================
+function switchTab(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const tabs = { home:0, scan:1, records:2, qrgen:3 };
+  document.querySelectorAll('.nav-tab')[tabs[name]].classList.add('active');
+}
+
+// =========================================================
+//  HOME PAGE
+// =========================================================
+let activeZone = 'ALL';
+function renderHome() {
+  // Stats
+  const total = Object.values(inventory).reduce((a,l) => a + l.items.length, 0);
+  const outItems = borrowRecords.filter(r => r.status === 'out');
+  const outQty = outItems.reduce((a,r) => a + r.qty, 0);
+  document.getElementById('stat-row').innerHTML = `
+    <div class="stat-box"><div class="stat-num">${Object.keys(inventory).length}</div><div class="stat-label">儲位數</div></div>
+    <div class="stat-box"><div class="stat-num">${total}</div><div class="stat-label">器材種類</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--secondary)">${outItems.length}</div><div class="stat-label">借出筆數</div></div>
+  `;
+  // Zone filters
+  const zones = ['ALL', ...new Set(Object.values(inventory).map(v=>v.zone).filter(z=>z))];
+  document.getElementById('zone-filters').innerHTML = zones.map(z =>
+    `<button class="filter-btn ${z===activeZone?'active':''}" onclick="setZone('${z}')">${z==='ALL'?'全部':z+'區'}</button>`
+  ).join('');
+  filterItems();
+}
+
+function setZone(z) {
+  activeZone = z;
+  renderHome();
+}
+
+function filterItems() {
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  const list = document.getElementById('item-list');
+  let html = '';
+  // Group by locCode
+  Object.entries(inventory).forEach(([loc, data]) => {
+    if (activeZone !== 'ALL' && data.zone !== activeZone) return;
+    data.items.forEach(item => {
+      if (q && !item.name.toLowerCase().includes(q) && !loc.toLowerCase().includes(q)) return;
+      const out = borrowRecords.filter(r => r.status==='out' && r.locCode===loc && r.itemId===item.id).reduce((a,r)=>a+r.qty,0);
+      const avail = item.totalQty - out;
+      let cls = avail >= item.totalQty ? 'status-available' : avail > 0 ? 'status-partial' : 'status-empty';
+      html += `<div class="item-card" onclick="showLocDetail('${loc}')">
+        <span class="item-qty">${avail}/${item.totalQty} ${item.unit}</span>
+        <div class="item-name">${item.name}</div>
+        <div class="item-meta">📦 ${loc}</div>
+      </div>`;
+    });
+  });
+  list.innerHTML = html || '<p style="color:var(--text-sec);text-align:center;padding:20px">找不到符合的器材</p>';
+}
+
+// =========================================================
+//  SCAN PAGE
+// =========================================================
+function doScan() {
+  const loc = document.getElementById('scan-input').value.trim().toUpperCase();
+  const result = document.getElementById('scan-result');
+  if (!loc) { showToast('請輸入儲位編號'); return; }
+
+  const data = inventory[loc];
+  if (!data) {
+    result.style.display = 'block';
+    result.innerHTML = `<div class="card" style="border-left:4px solid var(--danger)"><p>❌ 找不到儲位「${loc}」，請確認編號是否正確。</p></div>`;
+    return;
+  }
+
+  result.style.display = 'block';
+  renderLocDetail(loc, result);
+}
+
+function showLocDetail(loc) {
+  switchTab('scan');
+  document.getElementById('scan-input').value = loc;
+  doScan();
+}
+
+function renderLocDetail(loc, container) {
+  const data = inventory[loc];
+  let itemsHTML = '';
+  data.items.forEach(item => {
+    const out = borrowRecords.filter(r=>r.status==='out'&&r.locCode===loc&&r.itemId===item.id).reduce((a,r)=>a+r.qty,0);
+    const avail = item.totalQty - out;
+    let statusText = avail >= item.totalQty ? `<span class="status-available">✅ 全數在庫</span>` :
+                     avail > 0 ? `<span class="status-partial">⚠️ 部分借出</span>` :
+                     `<span class="status-empty">❌ 全數借出</span>`;
+    itemsHTML += `<div class="item-card">
+      <span class="item-qty">${avail}/${item.totalQty} ${item.unit}</span>
+      <div class="item-name">${item.name}</div>
+      <div class="item-meta">${statusText}</div>
+    </div>`;
+  });
+
+  const baseURL = window.location.origin + window.location.pathname;
+  container.innerHTML = `
+    <div class="card">
+      <div class="qr-header">
+        <div class="loc">📍 ${loc}</div>
+        <div class="loc-name">區位：${data.zone || '特殊'} | 本儲位共 ${data.items.length} 種器材</div>
+      </div>
+      <div id="items-in-${loc}">${itemsHTML}</div>
+      <button class="btn btn-secondary btn-block" style="margin-top:12px" onclick="openBorrowModal('${loc}')">📤 借用此儲位器材</button>
+      <button class="btn btn-info btn-block" onclick="openReturnModal('${loc}')">📥 歸還器材</button>
+    </div>`;
+}
+
+// =========================================================
+//  BORROW MODAL
+// =========================================================
+let currentLoc = '';
+let borrowSelections = {}; // itemId -> qty
+
+function openBorrowModal(loc) {
+  currentLoc = loc;
+  borrowSelections = {};
+  const data = inventory[loc];
+  document.getElementById('borrow-modal-title').textContent = `借用器材 — ${loc}`;
+  let html = '';
+  data.items.forEach(item => {
+    const out = borrowRecords.filter(r=>r.status==='out'&&r.locCode===loc&&r.itemId===item.id).reduce((a,r)=>a+r.qty,0);
+    const avail = item.totalQty - out;
+    borrowSelections[item.id] = 0;
+    html += `<div class="form-group">
+      <label>${item.name}（在庫: ${avail} ${item.unit}）</label>
+      <div class="qty-stepper">
+        <button class="qty-btn" onclick="changeQty(${item.id}, -1, ${avail})">−</button>
+        <span class="qty-num" id="qty-${item.id}">0</span>
+        <button class="qty-btn" onclick="changeQty(${item.id}, 1, ${avail})">＋</button>
+        <span style="font-size:0.8rem;color:var(--text-sec)">最多 ${avail} ${item.unit}</span>
+      </div>
+    </div>`;
+  });
+  document.getElementById('borrow-item-list').innerHTML = html;
+  document.getElementById('borrow-name').value = '';
+  document.getElementById('borrow-purpose').value = '';
+  document.getElementById('borrow-date').value = '';
+  document.getElementById('modal-borrow').classList.add('open');
+}
+
+function changeQty(itemId, delta, max) {
+  borrowSelections[itemId] = Math.max(0, Math.min(max, (borrowSelections[itemId]||0) + delta));
+  document.getElementById('qty-'+itemId).textContent = borrowSelections[itemId];
+}
+
+function confirmBorrow() {
+  const borrower = document.getElementById('borrow-name').value.trim();
+  const purpose = document.getElementById('borrow-purpose').value.trim();
+  const dueDate = document.getElementById('borrow-date').value.trim();
+  if (!borrower) { showToast('請填寫借用人姓名'); return; }
+
+  let count = 0;
+  Object.entries(borrowSelections).forEach(([itemId, qty]) => {
+    if (qty <= 0) return;
+    const item = inventory[currentLoc].items.find(i=>i.id==itemId);
+    borrowRecords.push({
+      id: Date.now() + Math.random(),
+      locCode: currentLoc,
+      itemId: parseInt(itemId),
+      itemName: item.name,
+      unit: item.unit,
+      qty,
+      borrower,
+      purpose,
+      dueDate,
+      borrowTime: new Date().toLocaleString('zh-TW'),
+      returnTime: null,
+      status: 'out'
+    });
+    count++;
+  });
+
+  if (count === 0) { showToast('請至少選擇1項器材'); return; }
+  saveState();
+  closeModal('modal-borrow');
+  showToast(`✅ 已記錄 ${count} 筆借出`);
+  renderHome();
+  renderRecords();
+  // refresh scan result
+  const result = document.getElementById('scan-result');
+  if (result.style.display !== 'none') renderLocDetail(currentLoc, result);
+}
+
+// =========================================================
+//  RETURN MODAL
+// =========================================================
+function openReturnModal(loc) {
+  const outRecords = borrowRecords.filter(r => r.status==='out' && r.locCode===loc);
+  if (outRecords.length === 0) { showToast('此儲位目前無借出記錄'); return; }
+
+  let html = '';
+  outRecords.forEach(r => {
+    html += `<div class="checklist-item">
+      <input type="checkbox" id="ret-${r.id}" data-rid="${r.id}">
+      <label for="ret-${r.id}" style="cursor:pointer;font-size:0.88rem">
+        <strong>${r.itemName}</strong> × ${r.qty} ${r.unit}<br>
+        <span style="color:var(--text-sec)">借用人: ${r.borrower} | ${r.borrowTime}</span>
+      </label>
+    </div>`;
+  });
+  document.getElementById('return-list').innerHTML = html;
+  currentLoc = loc;
+  document.getElementById('modal-return').classList.add('open');
+}
+
+function confirmReturn() {
+  const checked = document.querySelectorAll('#return-list input:checked');
+  if (checked.length === 0) { showToast('請勾選要歸還的項目'); return; }
+  checked.forEach(cb => {
+    const rid = parseFloat(cb.dataset.rid);
+    const rec = borrowRecords.find(r => r.id === rid);
+    if (rec) { rec.status = 'in'; rec.returnTime = new Date().toLocaleString('zh-TW'); }
+  });
+  saveState();
+  closeModal('modal-return');
+  showToast(`✅ 已歸還 ${checked.length} 筆器材`);
+  renderHome();
+  renderRecords();
+  const result = document.getElementById('scan-result');
+  if (result.style.display !== 'none') renderLocDetail(currentLoc, result);
+}
+
+// =========================================================
+//  RECORDS PAGE
+// =========================================================
+let recordFilter = 'all';
+function filterRecords(f, btn) {
+  recordFilter = f;
+  document.querySelectorAll('#page-records .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderRecords();
+}
+
+function renderRecords() {
+  const list = document.getElementById('record-list');
+  let recs = [...borrowRecords].reverse();
+  if (recordFilter === 'out') recs = recs.filter(r=>r.status==='out');
+  if (recordFilter === 'in') recs = recs.filter(r=>r.status==='in');
+
+  if (recs.length === 0) {
+    list.innerHTML = '<p style="color:var(--text-sec);text-align:center;padding:20px">暫無紀錄</p>';
+    return;
+  }
+  list.innerHTML = recs.map(r => `
+    <div class="record-card ${r.status==='in'?'returned':''}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="record-name">${r.itemName} × ${r.qty} ${r.unit}</div>
+        <span class="badge ${r.status==='out'?'badge-out':'badge-in'}">${r.status==='out'?'借出':'已還'}</span>
+      </div>
+      <div class="record-detail">📦 ${r.locCode} | 👤 ${r.borrower}</div>
+      <div class="record-detail">📝 ${r.purpose||'-'} | 預還: ${r.dueDate||'-'}</div>
+      <div class="record-detail">🕐 借出: ${r.borrowTime}${r.returnTime?` | 歸還: ${r.returnTime}`:''}</div>
+      ${r.status==='out'?`<button class="btn btn-primary" style="margin-top:8px;padding:6px 14px;font-size:0.8rem" onclick="quickReturn(${r.id})">✅ 標記歸還</button>`:''}
+    </div>
+  `).join('');
+}
+
+function quickReturn(rid) {
+  const rec = borrowRecords.find(r => r.id === rid);
+  if (rec) { rec.status='in'; rec.returnTime = new Date().toLocaleString('zh-TW'); }
+  saveState();
+  renderRecords();
+  renderHome();
+  showToast('✅ 已標記歸還');
+}
+
+// =========================================================
+//  QR PAGE
+// =========================================================
+function renderQRPage() {
+  const area = document.getElementById('qr-print-area');
+  const baseURL = window.location.origin + window.location.pathname;
+  const locs = Object.keys(inventory);
+
+  area.innerHTML = locs.map(loc => {
+    const url = `${baseURL}?loc=${loc}`;
+    return `<div id="qrbox-${loc}" style="text-align:center;border:1.5px solid #ccc;border-radius:8px;padding:10px;width:130px;background:#fff">
+      <div id="qrcode-${loc}"></div>
+      <div style="font-size:0.8rem;font-weight:700;margin-top:6px;color:#2e7d32">${loc}</div>
+      <div style="font-size:0.65rem;color:#888">${inventory[loc].items.map(i=>i.name).slice(0,2).join('、')}${inventory[loc].items.length>2?'…':''}</div>
+    </div>`;
+  }).join('');
+
+  // Generate QR codes
+  setTimeout(() => {
+    locs.forEach(loc => {
+      const url = `${baseURL}?loc=${loc}`;
+      const el = document.getElementById('qrcode-'+loc);
+      if (el && typeof QRCode !== 'undefined') {
+        new QRCode(el, { text: url, width: 100, height: 100, correctLevel: QRCode.CorrectLevel.M });
+      }
+    });
+  }, 300);
+}
+
+// =========================================================
+//  HELPERS
+// =========================================================
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
